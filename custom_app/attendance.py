@@ -18,7 +18,9 @@ def get_attendance_log():
 
         punch_log = log.get("PunchLog")
         if not punch_log:
-            frappe.throw(_("Missing 'PunchLog' in 'RealTime' data."))
+            # The device also sends RealTime messages that are not punches.
+            # Nothing to record; this used to be logged as an error each time.
+            return {"status": "ignored", "message": _("No PunchLog in request; nothing to record.")}
 
         # Create Integration Request with initial status
         integration_request = frappe.get_doc({
@@ -69,6 +71,14 @@ def get_attendance_log():
         if not employee and frappe.db.exists("Employee", employee_field_value):
             frappe.db.set_value("Employee", employee_field_value, "attendance_device_id", employee_field_value)
             frappe.db.commit()
+            # Fixed: the mapping was saved but this punch was still rejected
+            # (employee stayed empty), so the first punch was lost.
+            employee = frappe.db.get_value(
+                "Employee",
+                employee_field_value,
+                ["name", "employee_name"],
+                as_dict=True,
+            )
 
         if not employee:
             integration_request.db_set("status", "Failed")

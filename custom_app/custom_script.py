@@ -44,8 +44,14 @@ def autoname(doc, method):
             if frappe.db.get_value("Item Attribute", row.attribute, "numeric_values" ):
                 variant_atr.append(str(row.attribute_value))
             else:
-                attr_doc = frappe.db.sql(f""" Select abbr From `tabItem Attribute Value` where parent = '{row.attribute}' and attribute_value = '{row.attribute_value}' """, as_dict=1)
-                if attr_doc[0].get("abbr"):
+                # Parameterised query: values containing an apostrophe (e.g. 1/2")
+                # used to break the SQL and stop the item from being created.
+                attr_doc = frappe.db.sql(
+                    """ Select abbr From `tabItem Attribute Value` where parent = %s and attribute_value = %s """,
+                    (row.attribute, row.attribute_value),
+                    as_dict=1,
+                )
+                if attr_doc and attr_doc[0].get("abbr"):
                     variant_atr.append(str(attr_doc[0].get("abbr")))
                 else:
                     variant_atr.append(str(row.attribute_value))

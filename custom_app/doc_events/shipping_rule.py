@@ -38,7 +38,7 @@ class CustomShippingRule(ShippingRule):
 					continue
 				applicable_shipping_amount += row.base_amount
 			if applicable_shipping_amount:
-				shipping_amount = applicable_shipping_amount * self.custom_shipping_percentage / 100			
+				shipping_amount = applicable_shipping_amount * flt(self.custom_shipping_percentage) / 100			
 
 		# shipping amount by value, apply conditions
 		if by_value:
